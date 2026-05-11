@@ -1,0 +1,41 @@
+type Notification {
+    id: ID!
+    recipientId: ID!
+    bookingId: ID
+    channel: NotificationChannel!
+    type: NotificationType!
+    subject: String
+    content: String
+    status: NotificationStatus!
+    createdAt: String!
+    sentAt: String
+}
+
+enum NotificationChannel {
+    SMS
+    EMAIL
+    PUSH
+}
+
+enum NotificationType {
+    BOOKING_CONFIRMED
+    BOOKING_REMINDER_24H
+    BOOKING_REMINDER_1H
+    BOOKING_CANCELLED
+    BOOKING_RESCHEDULED
+    BOOKING_COMPLETED
+}
+
+enum NotificationStatus {
+    PENDING
+    SENT
+    FAILED
+}
+
+type Query {
+    notifications(recipientId: ID!): [Notification!]!
+}
+
+type Mutation {
+    sendNotification(recipientId: ID!, bookingId: ID, channel: NotificationChannel!, type: NotificationType!, subject: String, content: String!): Notification!
+}

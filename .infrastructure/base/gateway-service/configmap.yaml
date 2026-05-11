@@ -1,0 +1,190 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-service-config
+  labels:
+    app.kubernetes.io/name: gateway-service
+    app.kubernetes.io/component: config
+data:
+  application.yml: |
+    server:
+      port: 8080
+    spring:
+      application:
+        name: gateway-service
+      profiles:
+        active: kubernetes
+      cloud:
+        gateway:
+          discovery:
+            locator:
+              enabled: false
+          routes:
+            - id: booking-service
+              uri: http://booking-service
+              predicates:
+                - Path=/api/v1/bookings/**, /api/v1/appointments/**, /api/v1/availability/**
+              filters:
+                - StripPrefix=0
+                - name: CircuitBreaker
+                  args:
+                    name: booking-service
+                    fallbackUri: forward:/fallback/booking
+                - name: Retry
+                  args:
+                    retries: 3
+                    statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE
+            - id: business-service
+              uri: http://business-service
+              predicates:
+                - Path=/api/v1/businesses/**, /api/v1/stores/**, /api/v1/services/**, /api/v1/staff/**
+              filters:
+                - StripPrefix=0
+                - name: CircuitBreaker
+                  args:
+                    name: business-service
+                    fallbackUri: forward:/fallback/business
+            - id: user-service
+              uri: http://user-service
+              predicates:
+                - Path=/api/v1/users/**, /api/v1/auth/**, /api/v1/profile/**
+              filters:
+                - StripPrefix=0
+                - name: CircuitBreaker
+                  args:
+                    name: user-service
+                    fallbackUri: forward:/fallback/user
+            - id: notification-service
+              uri: http://notification-service
+              predicates:
+                - Path=/api/v1/notifications/**, /api/v1/webhooks/**
+              filters:
+                - StripPrefix=0
+                - name: CircuitBreaker
+                  args:
+                    name: notification-service
+                    fallbackUri: forward:/fallback/notification
+            - id: ai-bot-service
+              uri: http://ai-bot-service
+              predicates:
+                - Path=/api/v1/ai/**, /api/v1/bot/**, /api/v1/conversation/**
+              filters:
+                - StripPrefix=0
+                - name: CircuitBreaker
+                  args:
+                    name: ai-bot-service
+                    fallbackUri: forward:/fallback/ai-bot
+            - id: chat-connector-service
+              uri: http://chat-connector-service
+              predicates:
+                - Path=/api/v1/chat/**, /api/v1/messages/**, /api/v1/webhook/chat/**
+              filters:
+                - StripPrefix=0
+                - name: CircuitBreaker
+                  args:
+                    name: chat-connector-service
+                    fallbackUri: forward:/fallback/chat-connector
+            - id: analytics-service
+              uri: http://analytics-service
+              predicates:
+                - Path=/api/v1/analytics/**, /api/v1/reports/**, /api/v1/dashboard/**
+              filters:
+                - StripPrefix=0
+                - name: CircuitBreaker
+                  args:
+                    name: analytics-service
+                    fallbackUri: forward:/fallback/analytics
+          default-filters:
+            - name: AddRequestHeader
+              args:
+                name: X-Gateway-Service
+                value: randev-gateway
+            - name: AddResponseHeader
+              args:
+                name: X-Response-Gateway
+                value: randev-gateway
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - "https://*.randev.io"
+                  - "https://admin.randev.io"
+                  - "https://marketplace.randev.io"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - PATCH
+                  - OPTIONS
+                allowedHeaders:
+                  - "*"
+                allowCredentials: true
+                maxAge: 3600
+      redis:
+        host: redis
+        port: 6379
+        timeout: 2000ms
+        lettuce:
+          pool:
+            max-active: 16
+            max-idle: 8
+            min-idle: 4
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: health,info,metrics,prometheus,gateway
+      endpoint:
+        health:
+          show-details: when-authorized
+          probes:
+            enabled: true
+      metrics:
+        tags:
+          application: gateway-service
+    logging:
+      level:
+        com.randev.gateway: INFO
+        org.springframework.cloud.gateway: INFO
+      pattern:
+        console: "%d{ISO8601} [%thread] [traceId=%X{traceId}] %-5level %logger{36} - %msg%n"
+    resilience4j:
+      circuitbreaker:
+        configs:
+          default:
+            slidingWindowSize: 100
+            permittedNumberOfCallsInHalfOpenState: 10
+            waitDurationInOpenState: 10000
+            failureRateThreshold: 50
+            eventConsumerBufferSize: 10
+            registerHealthIndicator: true
+        instances:
+          booking-service:
+            baseConfig: default
+          business-service:
+            baseConfig: default
+          user-service:
+            baseConfig: default
+          notification-service:
+            baseConfig: default
+          ai-bot-service:
+            baseConfig: default
+          chat-connector-service:
+            baseConfig: default
+          analytics-service:
+            baseConfig: default
+      retry:
+        configs:
+          default:
+            maxRetryAttempts: 3
+            waitDuration: 1000
+            enableExponentialBackoff: true
+            exponentialBackoffMultiplier: 2
+            retryExceptions:
+              - org.springframework.web.client.HttpServerErrorException
+              - java.util.concurrent.TimeoutException
+              - java.io.IOException
+            ignoreExceptions:
+              - org.springframework.web.client.HttpClientErrorException

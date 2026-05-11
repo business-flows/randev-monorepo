@@ -1,0 +1,81 @@
+# Java / Gradle
+*.class
+*.jar
+*.war
+*.ear
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+*.iml
+*.ipr
+*.iws
+.idea/
+out/
+
+# Spring Boot
+*.log
+logs/
+tmp/
+temp/
+*.pid
+*.port
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+build/
+flutter_*.png
+linked_*.ds
+unlinked.ds
+unlinked_spec.ds
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+ios/Pods/
+android/.gradle/
+android/app/*.keystore
+android/key.properties
+
+# Node / Web
+node_modules/
+dist/
+.cache/
+.parcel-cache/
+
+# Docker
+.env
+!.env.example
+docker-compose.override.yml
+
+# Kubernetes
+*.kubeconfig
+
+# IDE
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Test coverage
+coverage/
+.jacoco/
+*.exec
+
+# Local config
+application-local.yml
+application-dev.yml
+
+# Secrets
+*.pem
+*.key
+*.p12
+secrets/
+
+# OS
+Thumbs.db

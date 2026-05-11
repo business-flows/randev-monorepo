@@ -1,0 +1,84 @@
+---
+# =============================================================================
+# Randev - Local Environment Overlay
+# =============================================================================
+# Usage:
+#   kustomize build .infrastructure/overlays/local | kubectl apply -f -
+#   kubectl kustomize .infrastructure/overlays/local | kubectl apply -f -
+# =============================================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: randev-local
+
+namePrefix: local-
+
+resources:
+  - ../../base
+
+commonLabels:
+  app.kubernetes.io/part-of: randev
+  app.kubernetes.io/managed-by: kustomize
+  environment: local
+
+commonAnnotations:
+  environment: local
+  randev.io/cost-center: development
+
+images:
+  - name: gateway-service
+    newName: gateway-service
+    newTag: local
+  - name: booking-service
+    newName: booking-service
+    newTag: local
+  - name: business-service
+    newName: business-service
+    newTag: local
+  - name: user-service
+    newName: user-service
+    newTag: local
+  - name: notification-service
+    newName: notification-service
+    newTag: local
+  - name: ai-bot-service
+    newName: ai-bot-service
+    newTag: local
+  - name: chat-connector-service
+    newName: chat-connector-service
+    newTag: local
+  - name: analytics-service
+    newName: analytics-service
+    newTag: local
+
+replicas:
+  - name: gateway-service
+    count: 1
+  - name: booking-service
+    count: 1
+  - name: business-service
+    count: 1
+  - name: user-service
+    count: 1
+  - name: notification-service
+    count: 1
+  - name: ai-bot-service
+    count: 1
+  - name: chat-connector-service
+    count: 1
+  - name: analytics-service
+    count: 1
+
+patches:
+  # Remove HPA in local environment
+  - target:
+      kind: HorizontalPodAutoscaler
+    patch: |
+      $patch: delete
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: does-not-matter
+  # Reduce resource requests for local
+  - path: patch-resources.yaml
+    target:
+      kind: Deployment

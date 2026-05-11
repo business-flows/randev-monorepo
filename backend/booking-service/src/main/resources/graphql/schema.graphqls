@@ -1,0 +1,107 @@
+type Booking {
+    id: ID!
+    clientId: ID!
+    storeId: ID!
+    staffId: ID
+    serviceId: ID!
+    startTime: String!
+    endTime: String!
+    status: BookingStatus!
+    source: BookingSource!
+    clientNotes: String
+    staffNotes: String
+    createdAt: String!
+    updatedAt: String!
+    tenantId: ID
+}
+
+enum BookingStatus {
+    PENDING
+    CONFIRMED
+    COMPLETED
+    CANCELLED
+    NO_SHOW
+}
+
+enum BookingSource {
+    APP
+    WEB
+    WALK_IN
+    WHATSAPP
+    MESSENGER
+    TELEGRAM
+    AI_BOT
+}
+
+type TimeSlot {
+    start: String!
+    end: String!
+    available: Boolean!
+    staffId: ID
+}
+
+type Query {
+    booking(id: ID!): Booking
+    availability(
+        storeId: ID!
+        staffId: ID
+        serviceId: ID!
+        dateFrom: String!
+        dateTo: String!
+        tenantId: ID
+    ): [TimeSlot!]!
+    storeCalendar(storeId: ID!, date: String!): [Booking!]!
+    staffCalendar(staffId: ID!, date: String!): [Booking!]!
+    myBookings(clientId: ID!): [Booking!]!
+    bookings(storeId: ID!, status: BookingStatus): [Booking!]!
+}
+
+type Mutation {
+    createBooking(
+        clientId: ID!
+        storeId: ID!
+        staffId: ID
+        serviceId: ID!
+        startTime: String!
+        endTime: String!
+        source: String!
+        clientNotes: String
+        tenantId: ID
+    ): Booking!
+
+    cancelBooking(
+        bookingId: ID!
+        cancelledByUserId: ID!
+        reason: String
+        cancellationWindowMinutes: Int!
+    ): Booking!
+
+    rescheduleBooking(
+        bookingId: ID!
+        requestedByUserId: ID!
+        newStartTime: String!
+        newEndTime: String!
+    ): Booking!
+
+    completeBooking(
+        bookingId: ID!
+        completedByStaffId: ID!
+        completionNotes: String
+    ): Booking!
+
+    walkInBooking(
+        clientName: String!
+        clientPhone: String!
+        clientEmail: String
+        storeId: ID!
+        staffId: ID!
+        serviceId: ID!
+        startTime: String!
+        endTime: String!
+        tenantId: ID
+    ): Booking!
+}
+
+type Subscription {
+    bookingUpdated: Booking!
+}

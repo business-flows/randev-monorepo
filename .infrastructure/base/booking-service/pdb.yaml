@@ -1,0 +1,16 @@
+---
+# =============================================================================
+# Booking Service - Pod Disruption Budget
+# =============================================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: booking-service-pdb
+  labels:
+    app.kubernetes.io/name: booking-service
+    app.kubernetes.io/component: backend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: booking-service

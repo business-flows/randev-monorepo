@@ -1,0 +1,51 @@
+type BookingStats {
+    date: String!
+    totalBookings: Int!
+    pendingCount: Int!
+    confirmedCount: Int!
+    completedCount: Int!
+    cancelledCount: Int!
+    noShowCount: Int!
+    completionRate: Float!
+}
+
+type RevenueStats {
+    date: String!
+    totalRevenue: Float!
+    bookingCount: Int!
+    averageRevenuePerBooking: Float!
+}
+
+type StaffPerformance {
+    staffId: ID!
+    staffName: String!
+    totalBookings: Int!
+    completedBookings: Int!
+    noShowCount: Int!
+    completionRate: Float!
+    cancelledBookings: Int!
+}
+
+type StoreOccupancy {
+    storeId: ID!
+    date: String!
+    totalWorkingMinutes: Int!
+    bookedMinutes: Int!
+    occupancyRate: Float!
+}
+
+type DashboardSummary {
+    totalBookings: Int!
+    todayBookings: Int!
+    completionRate: Float!
+    monthRevenue: Float!
+    activeStaffCount: Int!
+}
+
+type Query {
+    bookingStatsByDay(storeId: ID!, from: String!, to: String!): [BookingStats!]!
+    revenueStats(storeId: ID!, from: String!, to: String!): [RevenueStats!]!
+    staffPerformance(storeId: ID!, from: String!, to: String!): [StaffPerformance!]!
+    storeOccupancy(storeId: ID!, from: String!, to: String!): [StoreOccupancy!]!
+    dashboardSummary(storeId: ID!): DashboardSummary!
+}

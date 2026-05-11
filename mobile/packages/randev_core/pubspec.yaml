@@ -1,0 +1,41 @@
+name: randev_core
+description: Shared core infrastructure for Randev booking platform
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.16.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.4.0
+  dio_smart_retry: ^6.0.0
+  get: ^4.6.6
+  get_storage: ^2.1.1
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  firebase_messaging: ^14.7.10
+  firebase_core: ^2.24.2
+  connectivity_plus: ^5.0.2
+  logger: ^2.0.2
+  jwt_decoder: ^2.0.1
+  freezed_annotation: ^2.4.1
+  json_annotation: ^4.8.1
+  rx_dart: ^0.27.7
+  internet_connection_checker: ^1.0.0+1
+
+dependencies_override:
+  meta: ^1.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  build_runner: ^2.4.8
+  freezed: ^2.4.6
+  json_serializable: ^6.7.1
+  hive_generator: ^2.0.1
+  mockito: ^5.4.4
+  mocktail: ^1.0.2

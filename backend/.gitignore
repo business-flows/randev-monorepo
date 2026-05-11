@@ -1,0 +1,13 @@
+.gradle/
+build/
+*.iml
+.idea/
+*.class
+*.jar
+*.war
+*.ear
+.DS_Store
+.env
+*.log
+out/
+target/

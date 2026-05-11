@@ -1,0 +1,44 @@
+<!-- Randev KPI Card Component -->
+<!-- Usage: Include inside a container with x-data="kpiCards()" -->
+<template x-for="card in $data.cards || cards" :key="card.label">
+  <div class="kpi-card group">
+    <div class="flex items-start justify-between">
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate" x-text="card.label"></p>
+        <p class="text-2xl font-bold text-gray-900 dark:text-white mt-1" x-text="($data.formatValue || formatValue)(card)"></p>
+        <div class="flex items-center gap-1 mt-2">
+          <span
+            class="inline-flex items-center text-xs font-medium"
+            :class="card.change >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
+          >
+            <svg
+              class="w-3 h-3 mr-0.5"
+              :class="card.change >= 0 ? '' : 'rotate-180'"
+              fill="none" stroke="currentColor" viewBox="0 0 24 24"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+            </svg>
+            <span x-text="Math.abs(card.change) + '%'"></span>
+          </span>
+          <span class="text-xs text-gray-400">vs last month</span>
+        </div>
+      </div>
+      <div
+        class="kpi-icon flex-shrink-0"
+        :class="{
+          'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400': card.color === 'blue',
+          'bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400': card.color === 'green',
+          'bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400': card.color === 'purple',
+          'bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400': card.color === 'orange',
+          'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400': card.color === 'emerald'
+        }"
+      >
+        <svg x-show="card.icon === 'building'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        <svg x-show="card.icon === 'store'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+        <svg x-show="card.icon === 'calendar'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <svg x-show="card.icon === 'users'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        <svg x-show="card.icon === 'dollar'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+    </div>
+  </div>
+</template>

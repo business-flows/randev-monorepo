@@ -1,0 +1,145 @@
+<!-- Randev Reusable Data Table Component -->
+<!-- Wrap with x-data="dataTable(yourDataArray)" -->
+<div class="space-y-4" x-data="dataTable($data.tableData || [])" x-init="init">
+  <!-- Toolbar: Search + Per Page -->
+  <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+    <div class="flex items-center gap-2 w-full sm:w-auto">
+      <div class="relative flex-1 sm:flex-none">
+        <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input
+          type="text"
+          x-model.debounce.300ms="search"
+          :placeholder="$data.searchPlaceholder || 'Search...'"
+          class="pl-9 pr-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none w-full sm:w-64 transition"
+        >
+      </div>
+      <select x-model.number="perPage" class="form-select py-2 pl-3 pr-8 text-sm rounded-lg w-24">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </div>
+    <span class="text-xs text-gray-500 dark:text-gray-400" x-text="`Showing ${filtered.length} result${filtered.length !== 1 ? 's' : ''}`"></span>
+  </div>
+
+  <!-- Table -->
+  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="data-table min-w-full">
+        <thead>
+          <tr>
+            <template x-for="col in ($data.columns || [])" :key="col.key">
+              <th
+                @click="col.sortable !== false ? sort(col.key) : null"
+                :class="{ 'cursor-pointer hover:text-gray-700 dark:hover:text-gray-300': col.sortable !== false, 'text-center': col.align === 'center', 'text-right': col.align === 'right' }"
+              >
+                <div class="flex items-center gap-1" :class="{ 'justify-center': col.align === 'center', 'justify-end': col.align === 'right' }">
+                  <span x-text="col.label"></span>
+                  <template x-if="col.sortable !== false">
+                    <span class="inline-flex flex-col text-[10px] leading-none text-gray-400">
+                      <svg class="w-3 h-3" :class="sortKey === col.key && sortDir === 'asc' ? 'text-primary-600' : ''" fill="currentColor" viewBox="0 0 20 20"><path d="M5 10l5-5 5 5H5z"/></svg>
+                      <svg class="w-3 h-3" :class="sortKey === col.key && sortDir === 'desc' ? 'text-primary-600' : ''" fill="currentColor" viewBox="0 0 20 20"><path d="M15 10l-5 5-5-5h10z"/></svg>
+                    </span>
+                  </template>
+                </div>
+              </th>
+            </template>
+            <th class="!text-right" x-show="($data.actions || []).length > 0">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-if="paginated.length === 0">
+            <tr>
+              <td :colspan="($data.columns || []).length + (($data.actions || []).length > 0 ? 1 : 0)" class="text-center py-12">
+                <div class="flex flex-col items-center text-gray-400">
+                  <svg class="w-12 h-12 mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                  <p class="text-sm" x-text="search ? 'No results match your search' : 'No data available'"></p>
+                </div>
+              </td>
+            </tr>
+          </template>
+          <template x-for="row in paginated" :key="row.id">
+            <tr class="group/row">
+              <template x-for="col in ($data.columns || [])" :key="col.key">
+                <td :class="{ 'text-center': col.align === 'center', 'text-right': col.align === 'right' }">
+                  <!-- Status badge -->
+                  <template x-if="col.type === 'status'">
+                    <span
+                      class="badge"
+                      :class="{
+                        'badge-success': row[col.key] === 'ACTIVE' || row[col.key] === 'COMPLETED' || row[col.key] === true || row[col.key] === 'VERIFIED',
+                        'badge-warning': row[col.key] === 'PENDING' || row[col.key] === 'SCHEDULED',
+                        'badge-danger': row[col.key] === 'SUSPENDED' || row[col.key] === 'CANCELLED' || row[col.key] === false || row[col.key] === 'DEACTIVATED',
+                        'badge-info': row[col.key] === 'IN_PROGRESS',
+                        'badge-neutral': row[col.key] === 'DRAFT' || row[col.key] === 'INACTIVE'
+                      }"
+                      x-text="typeof row[col.key] === 'boolean' ? (row[col.key] ? 'Active' : 'Inactive') : row[col.key]"
+                    ></span>
+                  </template>
+                  <!-- Date -->
+                  <template x-if="col.type === 'date'">
+                    <span x-text="row[col.key] ? formatDate(row[col.key]) : '-'"></span>
+                  </template>
+                  <!-- Currency -->
+                  <template x-if="col.type === 'currency'">
+                    <span x-text="formatCurrency(row[col.key] || 0)"></span>
+                  </template>
+                  <!-- Avatar + Name -->
+                  <template x-if="col.type === 'avatar'">
+                    <div class="flex items-center gap-3">
+                      <div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-xs font-bold text-primary-700 dark:text-primary-300 flex-shrink-0">
+                        <span x-text="(row[col.key] || '?').charAt(0).toUpperCase()"></span>
+                      </div>
+                      <span class="font-medium text-gray-900 dark:text-white truncate" x-text="row[col.key] || '-'"></span>
+                    </div>
+                  </template>
+                  <!-- Default text -->
+                  <template x-if="!col.type || (col.type !== 'status' && col.type !== 'date' && col.type !== 'currency' && col.type !== 'avatar')">
+                    <span x-text="row[col.key] !== undefined && row[col.key] !== null ? row[col.key] : '-'" :class="col.class"></span>
+                  </template>
+                </td>
+              </template>
+              <!-- Actions -->
+              <td class="!text-right" x-show="($data.actions || []).length > 0">
+                <div class="flex items-center justify-end gap-1 opacity-0 group-hover/row:opacity-100 transition-opacity">
+                  <template x-for="action in ($data.actions || [])" :key="action.label">
+                    <button
+                      @click="action.handler(row)"
+                      class="p-1.5 rounded-md text-xs transition"
+                      :class="action.class || 'text-gray-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20'"
+                      :title="action.label"
+                      x-html="action.icon"
+                    ></button>
+                  </template>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-3" x-show="totalPages > 1">
+    <p class="text-xs text-gray-500 dark:text-gray-400">
+      Page <span x-text="currentPage"></span> of <span x-text="totalPages"></span>
+    </p>
+    <div class="flex items-center gap-1">
+      <button @click="currentPage = Math.max(1, currentPage - 1)" :disabled="currentPage === 1" class="pagination-btn">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <template x-for="p in Array.from({length: Math.min(5, totalPages)}, (_, i) => {
+        let start = Math.max(1, currentPage - 2);
+        if (start + 4 > totalPages) start = Math.max(1, totalPages - 4);
+        return start + i;
+      }).filter(p => p <= totalPages)" :key="p">
+        <button @click="currentPage = p" class="pagination-btn w-8 justify-center" :class="p === currentPage ? 'active' : ''" x-text="p"></button>
+      </template>
+      <button @click="currentPage = Math.min(totalPages, currentPage + 1)" :disabled="currentPage === totalPages" class="pagination-btn">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>

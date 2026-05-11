@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" x-data="{ init() { if(!localStorage.getItem('admin_auth')) window.location='index.html'; } }">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Businesses — Randev Admin</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.x.x"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { colors: { primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a',950:'#172554' }, sidebar: { bg:'#0f172a', hover:'#1e293b', active:'#334155' } } } }
+    }
+  </script>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased">
+
+  <!-- Toast -->
+  <div x-data="toastContainer()" class="toast-container">
+    <template x-for="toast in toasts" :key="toast.id">
+      <div class="toast" :class="{ 'toast-success': toast.type==='success', 'toast-error': toast.type==='error', 'toast-warning': toast.type==='warning', 'toast-info': toast.type==='info', 'leaving': toast.leaving }" role="alert">
+        <div class="flex-shrink-0">
+          <svg x-show="toast.type==='success'" class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <svg x-show="toast.type==='error'" class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <svg x-show="toast.type==='warning'" class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+          <svg x-show="toast.type==='info'" class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <p class="flex-1 text-gray-800 dark:text-gray-200" x-text="toast.message"></p>
+        <button @click="dismiss(toast.id)" class="flex-shrink-0 p-1 rounded text-gray-400 hover:text-gray-600 transition" aria-label="Dismiss"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+    </template>
+  </div>
+
+  <!-- Add Business Modal -->
+  <div x-data="modal()" x-init="init()" @keydown.escape.window="closeOnEscape($event)">
+    <template x-teleport="body">
+      <div x-show="open" class="modal-backdrop" @click="closeOnBackdrop($event)" style="display: none;" x-transition.opacity>
+        <div x-show="open" class="modal-panel modal-panel-lg" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95 translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95 translate-y-2" @click.stop role="dialog" aria-modal="true" style="display: none;">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800"><h3 class="text-lg font-semibold text-gray-900 dark:text-white">Add Business</h3><button @click="close()" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 transition" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></div>
+          <form @submit.prevent="$dispatch('add-business', Object.fromEntries(new FormData($event.target))); close()" class="px-6 py-4 space-y-4 overflow-y-auto">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Business Name</label><input type="text" name="name" required class="form-input" placeholder="e.g. Glamour Salon"></div>
+              <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Owner Name</label><input type="text" name="owner" required class="form-input" placeholder="e.g. Jane Smith"></div>
+              <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label><input type="email" name="email" required class="form-input" placeholder="owner@business.com"></div>
+              <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone</label><input type="tel" name="phone" class="form-input" placeholder="+1 (555) 000-0000"></div>
+              <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category</label><select name="category" class="form-select"><option>Beauty</option><option>Health</option><option>Fitness</option><option>Automotive</option><option>Food</option><option>Home Services</option><option>Other</option></select></div>
+              <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label><select name="status" class="form-select"><option value="ACTIVE">Active</option><option value="PENDING">Pending</option></select></div>
+            </div>
+            <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Address</label><textarea name="address" rows="2" class="form-input" placeholder="Full address..."></textarea></div>
+            <div class="flex justify-end gap-3 pt-2"><button type="button" @click="close()" class="btn-secondary">Cancel</button><button type="submit" class="btn-primary">Add Business</button></div>
+          </form>
+        </div>
+      </div>
+    </template>
+
+    <!-- Sidebar -->
+    <aside class="sidebar fixed top-0 left-0 z-40 h-screen bg-sidebar-bg text-white flex flex-col border-r border-gray-800 transition-all duration-300"
+      :class="$store.nav.sidebarCollapsed ? 'w-[72px]' : 'w-[260px]'"
+      :style="window.innerWidth < 1024 ? ($store.nav.sidebarOpen ? 'transform:translateX(0); width:260px;' : 'transform:translateX(-100%);') : ''">
+      <div class="h-16 flex items-center gap-3 px-4 border-b border-gray-800 flex-shrink-0">
+        <div class="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>
+        <span x-show="!$store.nav.sidebarCollapsed" x-transition class="font-bold text-lg tracking-tight">Randev</span>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+        <a href="dashboard.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Dashboard</span></a>
+        <a href="businesses.html" class="nav-item active"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Businesses</span></a>
+        <a href="users.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Users</span></a>
+        <a href="bookings.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Bookings</span></a>
+        <a href="analytics.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Analytics</span></a>
+        <div x-show="!$store.nav.sidebarCollapsed" class="my-3 border-t border-gray-800"></div>
+        <a href="settings.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Settings</span></a>
+      </nav>
+      <div class="border-t border-gray-800 p-3 hidden lg:block">
+        <button @click="$store.nav.toggleSidebar()" class="w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-sidebar-hover transition" :aria-label="$store.nav.sidebarCollapsed ? 'Expand' : 'Collapse'"><svg class="w-5 h-5 flex-shrink-0 transition-transform duration-300" :class="$store.nav.sidebarCollapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition class="text-sm">Collapse</span></button>
+      </div>
+    </aside>
+    <div class="fixed inset-0 bg-black/50 z-30 lg:hidden" x-show="$store.nav.sidebarOpen" @click="$store.nav.closeSidebar()" x-transition.opacity style="display: none;"></div>
+
+    <!-- Main -->
+    <div class="transition-all duration-300" :class="$store.nav.sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-[260px]'" x-data="businessesPage()" x-init="init()">
+      <header class="h-16 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button @click="$store.nav.toggleSidebar()" class="lg:hidden p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition" aria-label="Toggle nav"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <h1 class="text-xl font-bold text-gray-900 dark:text-white">Businesses</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button @click="$store.theme.toggle()" class="p-2 rounded-lg text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition" aria-label="Theme"><svg x-show="!$store.theme.dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg><svg x-show="$store.theme.dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg></button>
+          <div class="relative" x-data="{ open: false }"><button @click="open=!open" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition"><div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-sm font-bold text-primary-700 dark:text-primary-300">A</div></button>
+            <div x-show="open" @click.outside="open=false" x-transition class="absolute right-0 mt-2 w-56 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-800 py-2 z-50" style="display: none;"><button @click="$store.auth.logout()" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>Sign Out</button></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="p-4 lg:p-6 max-w-7xl mx-auto space-y-6" @add-business.window="addBusiness($event.detail)">
+        <!-- Toolbar -->
+        <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <div class="relative flex-1 sm:flex-none">
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input type="text" x-model.debounce.300ms="search" placeholder="Search businesses..." class="pl-9 pr-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm w-full sm:w-72 outline-none focus:ring-2 focus:ring-primary-500">
+            </div>
+            <select x-model="statusFilter" class="form-select py-2 pl-3 pr-8 text-sm rounded-lg w-36">
+              <option value="ALL">All Status</option>
+              <option value="PENDING">Pending</option>
+              <option value="ACTIVE">Active</option>
+              <option value="SUSPENDED">Suspended</option>
+            </select>
+          </div>
+          <button @click="open = true" class="btn-primary"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>Add Business</button>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="data-table">
+              <thead><tr><th @click="sort('name')">Business Name</th><th @click="sort('owner')">Owner</th><th @click="sort('stores')">Stores</th><th @click="sort('status')">Status</th><th @click="sort('created')">Created</th><th class="!text-right">Actions</th></tr></thead>
+              <tbody>
+                <template x-if="filtered.length === 0"><tr><td colspan="6" class="text-center py-12"><div class="flex flex-col items-center text-gray-400"><svg class="w-12 h-12 mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg><p class="text-sm">No businesses found</p></div></td></tr></template>
+                <template x-for="biz in paginated" :key="biz.id">
+                  <tr class="group/row">
+                    <td><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-sm font-bold text-primary-700 dark:text-primary-300 flex-shrink-0" x-text="biz.name.charAt(0)"></div><div><p class="text-sm font-medium text-gray-900 dark:text-white" x-text="biz.name"></p><p class="text-xs text-gray-500" x-text="biz.category"></p></div></div></td>
+                    <td class="text-sm" x-text="biz.owner"></td>
+                    <td class="text-sm" x-text="biz.stores"></td>
+                    <td><span class="badge" :class="{ 'badge-success': biz.status==='ACTIVE', 'badge-warning': biz.status==='PENDING', 'badge-danger': biz.status==='SUSPENDED' }" x-text="biz.status"></span></td>
+                    <td class="text-sm text-gray-500 dark:text-gray-400" x-text="formatDate(biz.created)"></td>
+                    <td class="!text-right"><div class="flex items-center justify-end gap-1 opacity-0 group-hover/row:opacity-100 transition-opacity"><button @click="viewBusiness(biz)" class="p-1.5 rounded-md text-gray-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20" title="View"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button><button x-show="biz.status==='PENDING'" @click="approveBusiness(biz.id)" class="p-1.5 rounded-md text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20" title="Approve"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg></button><button @click="toggleStatus(biz)" class="p-1.5 rounded-md text-gray-500 hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-900/20" :title="biz.status==='SUSPENDED' ? 'Reactivate' : 'Suspend'"><svg x-show="biz.status!=='SUSPENDED'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><svg x-show="biz.status==='SUSPENDED'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></button></div></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="flex items-center justify-between" x-show="totalPages > 1"><p class="text-xs text-gray-500">Page <span x-text="currentPage"></span> of <span x-text="totalPages"></span></p><div class="flex items-center gap-1"><button @click="currentPage = Math.max(1, currentPage-1)" :disabled="currentPage===1" class="pagination-btn"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+          <template x-for="p in Array.from({length: Math.min(5, totalPages)}, (_, i) => { let s = Math.max(1, currentPage-2); if (s+4 > totalPages) s = Math.max(1, totalPages-4); return s+i; }).filter(p => p <= totalPages)" :key="p"><button @click="currentPage = p" class="pagination-btn w-8 justify-center" :class="p === currentPage ? 'active' : ''" x-text="p"></button></template>
+          <button @click="currentPage = Math.min(totalPages, currentPage+1)" :disabled="currentPage===totalPages" class="pagination-btn"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    function businessesPage() {
+      return {
+        search: '', statusFilter: 'ALL', sortKey: '', sortDir: 'asc', currentPage: 1, perPage: 10,
+        businesses: [
+          { id: 1, name: 'Glamour Salon', owner: 'Sarah Johnson', stores: 3, status: 'ACTIVE', category: 'Beauty', created: '2024-01-15' },
+          { id: 2, name: 'Urban Cuts Barbershop', owner: 'Marcus Johnson', stores: 1, status: 'PENDING', category: 'Beauty', created: '2024-01-20' },
+          { id: 3, name: 'Smile Dental Clinic', owner: 'Dr. John Smith', stores: 2, status: 'ACTIVE', category: 'Health', created: '2023-11-10' },
+          { id: 4, name: 'Zen Fitness Center', owner: 'Amanda Peters', stores: 1, status: 'ACTIVE', category: 'Fitness', created: '2023-09-05' },
+          { id: 5, name: 'AutoCare Pro', owner: 'Carlos Rivera', stores: 4, status: 'ACTIVE', category: 'Automotive', created: '2023-08-22' },
+          { id: 6, name: 'Nail Art Studio', owner: 'Lisa Chen', stores: 1, status: 'ACTIVE', category: 'Beauty', created: '2024-02-01' },
+          { id: 7, name: 'FitLife Gym Downtown', owner: 'Mike Thompson', stores: 1, status: 'PENDING', category: 'Fitness', created: '2024-02-10' },
+          { id: 8, name: 'Health First PT', owner: 'Dr. Emily White', stores: 2, status: 'ACTIVE', category: 'Health', created: '2023-12-01' },
+          { id: 9, name: 'Glow Spa & Wellness', owner: 'Anna Martinez', stores: 1, status: 'SUSPENDED', category: 'Beauty', created: '2023-07-15' },
+          { id: 10, name: 'Quick Lube Express', owner: 'Robert Kim', stores: 2, status: 'ACTIVE', category: 'Automotive', created: '2024-01-05' },
+          { id: 11, name: 'Relax Massage Center', owner: 'Linda Wong', stores: 1, status: 'PENDING', category: 'Health', created: '2024-02-18' },
+          { id: 12, name: 'Burger Joint Downtown', owner: 'Tom Harris', stores: 1, status: 'ACTIVE', category: 'Food', created: '2023-10-20' }
+        ],
+
+        init() { this.$store.nav.currentPage = 'businesses'; },
+
+        get filtered() {
+          let r = this.businesses;
+          if (this.search) { const q = this.search.toLowerCase(); r = r.filter(b => b.name.toLowerCase().includes(q) || b.owner.toLowerCase().includes(q) || b.category.toLowerCase().includes(q)); }
+          if (this.statusFilter !== 'ALL') r = r.filter(b => b.status === this.statusFilter);
+          if (this.sortKey) { r = [...r].sort((a, b) => { const av = a[this.sortKey], bv = b[this.sortKey]; const c = typeof av === 'string' ? av.localeCompare(bv) : av > bv ? 1 : av < bv ? -1 : 0; return this.sortDir === 'asc' ? c : -c; }); }
+          return r;
+        },
+        get paginated() { const s = (this.currentPage - 1) * this.perPage; return this.filtered.slice(s, s + this.perPage); },
+        get totalPages() { return Math.max(1, Math.ceil(this.filtered.length / this.perPage)); },
+
+        sort(key) { if (this.sortKey === key) this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc'; else { this.sortKey = key; this.sortDir = 'asc'; } this.currentPage = 1; },
+
+        addBusiness(data) {
+          const newBiz = { id: Date.now(), name: data.name, owner: data.owner, stores: 0, status: data.status || 'PENDING', category: data.category, created: new Date().toISOString().split('T')[0] };
+          this.businesses.unshift(newBiz);
+          this.$store.notifications.add(`Business "${data.name}" added successfully`, 'success');
+        },
+        approveBusiness(id) { const b = this.businesses.find(x => x.id === id); if (b) { b.status = 'ACTIVE'; this.$store.notifications.add(`"${b.name}" approved`, 'success'); } },
+        toggleStatus(biz) { biz.status = biz.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED'; this.$store.notifications.add(`"${biz.name}" ${biz.status === 'SUSPENDED' ? 'suspended' : 'reactivated'}`, biz.status === 'SUSPENDED' ? 'warning' : 'success'); },
+        viewBusiness(biz) { this.$store.notifications.add(`Viewing ${biz.name} (demo)`, 'info'); }
+      };
+    }
+  </script>
+</body>
+</html>

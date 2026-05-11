@@ -1,0 +1,44 @@
+type User {
+    id: ID!
+    email: String!
+    phone: String
+    firstName: String
+    lastName: String
+    avatar: String
+    role: UserRole!
+    status: UserStatus!
+    createdAt: String!
+    updatedAt: String!
+}
+
+enum UserRole {
+    SUPER_ADMIN
+    BUSINESS_MANAGER
+    STORE_MANAGER
+    STAFF
+    CLIENT
+}
+
+enum UserStatus {
+    ACTIVE
+    INACTIVE
+    SUSPENDED
+}
+
+type ClientProfile {
+    userId: ID!
+    preferences: String
+    favoriteStoreIds: [ID!]
+}
+
+type Query {
+    me(id: ID!): User
+    user(id: ID!): User
+    users(query: String): [User!]!
+}
+
+type Mutation {
+    register(email: String!, phone: String, firstName: String, lastName: String, role: UserRole): User!
+    updateProfile(id: ID!, firstName: String, lastName: String, phone: String, avatar: String): User!
+    assignRole(id: ID!, role: UserRole!): User!
+}

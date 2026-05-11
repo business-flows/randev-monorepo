@@ -1,0 +1,197 @@
+/* =============================================
+   Randev Booking Widget Styles
+   Compact, iframe-ready, mobile-first
+   ============================================= */
+
+/* ========== CSS Variables ========== */
+:root {
+  --brand-hue: 200;
+  --brand-50:  hsl(var(--brand-hue), 95%, 96%);
+  --brand-100: hsl(var(--brand-hue), 90%, 91%);
+  --brand-200: hsl(var(--brand-hue), 85%, 82%);
+  --brand-300: hsl(var(--brand-hue), 80%, 73%);
+  --brand-400: hsl(var(--brand-hue), 75%, 64%);
+  --brand-500: hsl(var(--brand-hue), 90%, 50%);
+  --brand-600: hsl(var(--brand-hue), 85%, 45%);
+  --brand-700: hsl(var(--brand-hue), 80%, 38%);
+  --brand-800: hsl(var(--brand-hue), 75%, 30%);
+  --brand-900: hsl(var(--brand-hue), 80%, 22%);
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-lg: 1rem;
+}
+
+/* ========== Reset / Base ========== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========== Widget Container ========== */
+.widget-container {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+/* ========== Buttons ========== */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.625rem 1.25rem;
+  background-color: var(--brand-600);
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--brand-700);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px hsla(var(--brand-hue), 85%, 45%, 0.25);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.625rem 1.25rem;
+  background-color: #f3f4f6;
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+  border: 1px solid #e5e7eb;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background-color: #e5e7eb;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  background-color: transparent;
+  color: #6b7280;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover {
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+/* ========== Hide Scrollbar ========== */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* ========== Alpine Cloak ========== */
+[x-cloak] {
+  display: none !important;
+}
+
+/* ========== Form Elements ========== */
+input, textarea, select {
+  font-family: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9ca3af;
+}
+
+/* ========== Loading Spinner ========== */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+.border-3 {
+  border-width: 3px;
+}
+
+/* ========== Scrollbar in Widget ========== */
+.widget-container ::-webkit-scrollbar {
+  width: 4px;
+}
+
+.widget-container ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.widget-container ::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 2px;
+}
+
+/* ========== Focus Styles ========== */
+:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 1px;
+}
+
+/* ========== Print ========== */
+@media print {
+  body {
+    background: white !important;
+  }
+  .widget-container {
+    box-shadow: none !important;
+    max-width: 100% !important;
+  }
+}
+
+/* ========== Reduced Motion ========== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

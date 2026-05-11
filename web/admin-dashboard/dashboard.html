@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth" x-data="{ init() { if(!localStorage.getItem('admin_auth')) window.location='index.html'; } }">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Randev Admin</title>
+  <meta name="description" content="Randev admin dashboard overview">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.x.x"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.x.x/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { colors: { primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a',950:'#172554' }, sidebar: { bg:'#0f172a', hover:'#1e293b', active:'#334155' } } } }
+    }
+  </script>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased">
+
+  <!-- Toast Container -->
+  <div x-data="toastContainer()" class="toast-container">
+    <template x-for="toast in toasts" :key="toast.id">
+      <div class="toast" :class="{ 'toast-success': toast.type==='success', 'toast-error': toast.type==='error', 'toast-warning': toast.type==='warning', 'toast-info': toast.type==='info', 'leaving': toast.leaving }" role="alert">
+        <div class="flex-shrink-0">
+          <svg x-show="toast.type==='success'" class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <svg x-show="toast.type==='error'" class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <svg x-show="toast.type==='warning'" class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+          <svg x-show="toast.type==='info'" class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <p class="flex-1 text-gray-800 dark:text-gray-200" x-text="toast.message"></p>
+        <button @click="dismiss(toast.id)" class="flex-shrink-0 p-1 rounded text-gray-400 hover:text-gray-600 transition" aria-label="Dismiss"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+    </template>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar fixed top-0 left-0 z-40 h-screen bg-sidebar-bg text-white flex flex-col border-r border-gray-800 transition-all duration-300"
+    :class="$store.nav.sidebarCollapsed ? 'w-[72px]' : 'w-[260px]'"
+    :style="window.innerWidth < 1024 ? ($store.nav.sidebarOpen ? 'transform:translateX(0); width:260px;' : 'transform:translateX(-100%);') : ''">
+    <div class="h-16 flex items-center gap-3 px-4 border-b border-gray-800 flex-shrink-0">
+      <div class="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center flex-shrink-0">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      </div>
+      <span x-show="!$store.nav.sidebarCollapsed" x-transition class="font-bold text-lg tracking-tight">Randev</span>
+    </div>
+    <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+      <a href="dashboard.html" class="nav-item active"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Dashboard</span></a>
+      <a href="businesses.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Businesses</span><span x-show="!$store.nav.sidebarCollapsed" class="ml-auto bg-primary-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">12</span></a>
+      <a href="users.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Users</span></a>
+      <a href="bookings.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Bookings</span></a>
+      <a href="analytics.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Analytics</span></a>
+      <div x-show="!$store.nav.sidebarCollapsed" class="my-3 border-t border-gray-800"></div>
+      <a href="settings.html" class="nav-item"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span x-show="!$store.nav.sidebarCollapsed" x-transition>Settings</span></a>
+    </nav>
+    <div class="border-t border-gray-800 p-3 hidden lg:block">
+      <button @click="$store.nav.toggleSidebar()" class="w-full flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-sidebar-hover transition" :aria-label="$store.nav.sidebarCollapsed ? 'Expand' : 'Collapse'">
+        <svg class="w-5 h-5 flex-shrink-0 transition-transform duration-300" :class="$store.nav.sidebarCollapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+        <span x-show="!$store.nav.sidebarCollapsed" x-transition class="text-sm">Collapse</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Mobile overlay -->
+  <div class="fixed inset-0 bg-black/50 z-30 lg:hidden" x-show="$store.nav.sidebarOpen" @click="$store.nav.closeSidebar()" x-transition.opacity style="display: none;"></div>
+
+  <!-- Main wrapper -->
+  <div class="transition-all duration-300" :class="$store.nav.sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-[260px]'" x-data="{ init() { $store.nav.currentPage = 'dashboard'; } }">
+
+    <!-- Topbar -->
+    <header class="h-16 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-20">
+      <div class="flex items-center gap-3">
+        <button @click="$store.nav.toggleSidebar()" class="lg:hidden p-2 rounded-lg text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition" aria-label="Toggle nav"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div class="hidden md:flex items-center relative">
+          <svg class="w-4 h-4 absolute left-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input type="text" placeholder="Search..." class="pl-9 pr-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm w-64 outline-none focus:ring-2 focus:ring-primary-500">
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button @click="$store.theme.toggle()" class="p-2 rounded-lg text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition" :aria-label="$store.theme.dark ? 'Light' : 'Dark'">
+          <svg x-show="!$store.theme.dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          <svg x-show="$store.theme.dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        </button>
+        <div class="relative" x-data="{ open: false }">
+          <button @click="open = !open" class="relative p-2 rounded-lg text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition" aria-label="Notifications"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg><span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span></button>
+          <div x-show="open" @click.outside="open = false" x-transition class="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-800 py-2 z-50" style="display: none;">
+            <div class="px-4 py-2 border-b border-gray-200 dark:border-gray-800"><h3 class="text-sm font-semibold">Notifications</h3></div>
+            <div class="px-4 py-6 text-sm text-gray-500 text-center">No new notifications</div>
+          </div>
+        </div>
+        <div class="relative" x-data="{ open: false }">
+          <button @click="open = !open" class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition"><div class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-sm font-bold text-primary-700 dark:text-primary-300">A</div><span class="hidden lg:block text-sm font-medium max-w-[80px] truncate" x-text="$store.auth.user?.name || 'Admin'"></span></button>
+          <div x-show="open" @click.outside="open = false" x-transition class="absolute right-0 mt-2 w-56 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-800 py-2 z-50" style="display: none;">
+            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-800"><p class="text-sm font-medium" x-text="$store.auth.user?.name || 'Admin'"></p><p class="text-xs text-gray-500 truncate" x-text="$store.auth.user?.email || ''"></p></div>
+            <a href="settings.html" @click="open=false" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Settings</a>
+            <button @click="$store.auth.logout()" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="p-4 lg:p-6 max-w-7xl mx-auto space-y-6" x-data="dashboardPage()" x-init="init()">
+
+      <!-- Page Title -->
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+          <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Welcome back! Here's what's happening on your platform.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-gray-400" x-text="new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})"></span>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" x-data="kpiCards()">
+        <template x-for="card in cards" :key="card.label">
+          <div class="kpi-card">
+            <div class="flex items-start justify-between">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate" x-text="card.label"></p>
+                <p class="text-2xl font-bold text-gray-900 dark:text-white mt-1" x-text="formatValue(card)"></p>
+                <div class="flex items-center gap-1 mt-2">
+                  <span class="inline-flex items-center text-xs font-medium" :class="card.change >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">
+                    <svg class="w-3 h-3 mr-0.5" :class="card.change >= 0 ? '' : 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                    <span x-text="Math.abs(card.change) + '%'"></span>
+                  </span>
+                  <span class="text-xs text-gray-400">vs last month</span>
+                </div>
+              </div>
+              <div class="kpi-icon" :class="{'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400':card.color==='blue','bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400':card.color==='green','bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400':card.color==='purple','bg-orange-50 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400':card.color==='orange','bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400':card.color==='emerald'}">
+                <svg x-show="card.icon==='building'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                <svg x-show="card.icon==='store'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                <svg x-show="card.icon==='calendar'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <svg x-show="card.icon==='users'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <svg x-show="card.icon==='dollar'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Bookings Chart -->
+        <div class="lg:col-span-2 chart-container" x-data="bookingChart()">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-gray-900 dark:text-white">Bookings — Last 30 Days</h2>
+            <select class="form-select py-1 pl-2 pr-7 text-xs rounded-lg">
+              <option>Last 30 days</option>
+              <option>Last 7 days</option>
+              <option>This year</option>
+            </select>
+          </div>
+          <div class="h-72"><canvas id="bookingChart"></canvas></div>
+        </div>
+
+        <!-- Categories Pie Chart -->
+        <div class="chart-container" x-data="categoryChart()">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-white mb-4">Popular Categories</h2>
+          <div class="h-64"><canvas id="categoryChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Bottom Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Recent Bookings -->
+        <div class="chart-container">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-gray-900 dark:text-white">Recent Bookings</h2>
+            <a href="bookings.html" class="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 font-medium">View all</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="data-table">
+              <thead><tr><th>Client</th><th>Service</th><th>Store</th><th>Time</th><th>Status</th></tr></thead>
+              <tbody>
+                <template x-for="booking in recentBookings" :key="booking.id">
+                  <tr>
+                    <td><div class="flex items-center gap-2"><div class="w-7 h-7 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-xs font-bold text-primary-700 dark:text-primary-300" x-text="booking.client.charAt(0)"></div><span class="text-sm font-medium" x-text="booking.client"></span></div></td>
+                    <td class="text-sm" x-text="booking.service"></td>
+                    <td class="text-sm text-gray-500 dark:text-gray-400" x-text="booking.store"></td>
+                    <td class="text-sm text-gray-500 dark:text-gray-400" x-text="booking.time"></td>
+                    <td><span class="badge" :class="{ 'badge-success': booking.status==='COMPLETED', 'badge-warning': booking.status==='SCHEDULED', 'badge-info': booking.status==='IN_PROGRESS', 'badge-danger': booking.status==='CANCELLED' }" x-text="booking.status"></span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pending Approvals -->
+        <div class="chart-container">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-gray-900 dark:text-white">Pending Approvals</h2>
+            <a href="businesses.html?status=PENDING" class="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 font-medium">View all</a>
+          </div>
+          <div class="space-y-3">
+            <template x-for="biz in pendingBusinesses" :key="biz.id">
+              <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700">
+                <div class="w-10 h-10 rounded-lg bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-lg flex-shrink-0" x-text="biz.name.charAt(0)"></div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium text-gray-900 dark:text-white truncate" x-text="biz.name"></p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400" x-text="biz.owner + ' - ' + biz.category"></p>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                  <button @click="approveBusiness(biz.id)" class="btn-sm btn-primary" title="Approve">Approve</button>
+                  <button @click="rejectBusiness(biz.id)" class="btn-sm btn-secondary text-red-600 hover:bg-red-50" title="Reject"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-200 dark:border-gray-800 py-4 px-6 text-center text-xs text-gray-400">
+      Randev Admin Panel. All rights reserved.
+    </footer>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    function dashboardPage() {
+      return {
+        recentBookings: [
+          { id: 1, client: 'Sarah Johnson', service: 'Hair Styling', store: 'Glamour Salon', time: '10:30 AM', status: 'COMPLETED' },
+          { id: 2, client: 'Michael Chen', service: 'Dental Checkup', store: 'Smile Dental', time: '11:00 AM', status: 'SCHEDULED' },
+          { id: 3, client: 'Emily Davis', service: 'Yoga Class', store: 'Zen Fitness', time: '12:00 PM', status: 'IN_PROGRESS' },
+          { id: 4, client: 'Robert Wilson', service: 'Oil Change', store: 'AutoCare Pro', time: '1:30 PM', status: 'SCHEDULED' },
+          { id: 5, client: 'Lisa Brown', service: 'Manicure', store: 'Nail Art Studio', time: '2:00 PM', status: 'SCHEDULED' },
+          { id: 6, client: 'James Taylor', service: 'Physical Therapy', store: 'Health First', time: '3:00 PM', status: 'COMPLETED' },
+          { id: 7, client: 'Anna Martinez', service: 'Facial Treatment', store: 'Glow Spa', time: '4:00 PM', status: 'SCHEDULED' },
+          { id: 8, client: 'David Lee', service: 'Massage', store: 'Relax Center', time: '5:30 PM', status: 'CANCELLED' }
+        ],
+        pendingBusinesses: [
+          { id: 1, name: 'Urban Cuts Barbershop', owner: 'Marcus Johnson', category: 'Beauty' },
+          { id: 2, name: 'FitLife Gym Downtown', owner: 'Amanda Peters', category: 'Fitness' },
+          { id: 3, name: 'Dr. Smith Family Dental', owner: 'Dr. John Smith', category: 'Health' },
+          { id: 4, name: 'Quick Lube Express', owner: 'Carlos Rivera', category: 'Automotive' },
+          { id: 5, name: 'Serenity Massage Therapy', owner: 'Linda Wong', category: 'Health' }
+        ],
+
+        init() {
+          // Load demo notifications
+          this.$store.notifications.add('Welcome back, Admin!', 'info', 3000);
+        },
+
+        approveBusiness(id) {
+          this.pendingBusinesses = this.pendingBusinesses.filter(b => b.id !== id);
+          this.$store.notifications.add('Business approved successfully', 'success');
+        },
+
+        rejectBusiness(id) {
+          this.pendingBusinesses = this.pendingBusinesses.filter(b => b.id !== id);
+          this.$store.notifications.add('Business rejected', 'warning');
+        }
+      };
+    }
+  </script>
+</body>
+</html>

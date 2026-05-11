@@ -1,0 +1,9 @@
+type BotResponse {
+    reply: String!
+    action: String
+    data: String
+}
+
+type Mutation {
+    sendBotMessage(conversationId: ID, userId: ID!, channel: String!, message: String!): BotResponse!
+}

@@ -1,0 +1,92 @@
+type Business {
+    id: ID!
+    name: String!
+    slug: String!
+    description: String
+    logo: String
+    status: BusinessStatus!
+    createdAt: String!
+    updatedAt: String!
+}
+
+enum BusinessStatus {
+    PENDING
+    ACTIVE
+    SUSPENDED
+}
+
+type Store {
+    id: ID!
+    businessId: ID!
+    name: String!
+    address: String
+    phone: String
+    email: String
+    timezone: String!
+    settings: String
+    createdAt: String!
+    updatedAt: String!
+}
+
+type Staff {
+    id: ID!
+    storeId: ID!
+    name: String!
+    email: String
+    phone: String
+    role: StaffRole!
+    avatar: String
+    bio: String
+    createdAt: String!
+    updatedAt: String!
+}
+
+enum StaffRole {
+    STORE_MANAGER
+    STAFF
+}
+
+type Service {
+    id: ID!
+    storeId: ID!
+    name: String!
+    description: String
+    durationMinutes: Int!
+    price: Float
+    bufferMinutes: Int
+    category: ServiceCategory
+    createdAt: String!
+    updatedAt: String!
+}
+
+enum ServiceCategory {
+    HAIR
+    NAILS
+    SPA
+    BARBER
+    CAR
+    COACHING
+    MEDICAL
+    FITNESS
+    OTHER
+}
+
+type Query {
+    businesses: [Business!]!
+    business(id: ID!): Business
+    businessBySlug(slug: String!): Business
+    searchBusinesses(query: String!): [Business!]!
+    stores(businessId: ID!): [Store!]!
+    store(id: ID!): Store
+    staff(storeId: ID!): [Staff!]!
+    services(storeId: ID!): [Service!]!
+}
+
+type Mutation {
+    createBusiness(name: String!, slug: String!, description: String, logo: String): Business!
+    updateBusiness(id: ID!, name: String, description: String, logo: String): Business!
+    updateBusinessStatus(id: ID!, status: BusinessStatus!): Business!
+    createStore(businessId: ID!, name: String!, address: String, phone: String, email: String, timezone: String): Store!
+    addStaff(storeId: ID!, name: String!, email: String, phone: String, role: StaffRole): Staff!
+    addService(storeId: ID!, name: String!, description: String, durationMinutes: Int!, price: Float, bufferMinutes: Int, category: ServiceCategory): Service!
+}

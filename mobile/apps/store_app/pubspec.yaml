@@ -1,0 +1,50 @@
+name: store_app
+description: Randev Store App - Staff & Manager Booking Management
+version: 1.0.0+1
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.16.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  randev_core:
+    path: ../../packages/randev_core
+  randev_models:
+    path: ../../packages/randev_models
+  randev_ui:
+    path: ../../packages/randev_ui
+  cupertino_icons: ^1.0.6
+  get: ^4.6.6
+  get_storage: ^2.1.1
+  intl: ^0.18.1
+  table_calendar: ^3.0.9
+  fl_chart: ^0.66.0
+  shimmer: ^3.0.0
+  image_picker: ^1.0.7
+  url_launcher: ^6.2.2
+  share_plus: ^7.2.1
+  pull_to_refresh: ^2.0.0
+  flutter_slidable: ^3.0.1
+  scrollable_positioned_list: ^0.3.8
+  debounce_throttle: ^2.0.0
+
+dependencies_override:
+  meta: ^1.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  build_runner: ^2.4.8
+  freezed: ^2.4.6
+  json_serializable: ^6.7.1
+  mocktail: ^1.0.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/

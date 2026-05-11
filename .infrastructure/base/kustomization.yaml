@@ -1,0 +1,70 @@
+---
+# =============================================================================
+# Randev Smart Booking Platform - Base Kustomization
+# =============================================================================
+# This is the shared base for all environments (local, staging, production).
+# Overlays in ../overlays/<env>/ provide environment-specific customizations.
+# =============================================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: randev
+
+resources:
+  # Namespace
+  - namespace.yaml
+
+  # Database & Infrastructure
+  - database/postgres-deployment.yaml
+  - database/kafka-deployment.yaml
+  - database/redis-deployment.yaml
+
+  # Core Services
+  - booking-service/deployment.yaml
+  - booking-service/service.yaml
+  - booking-service/hpa.yaml
+  - booking-service/pdb.yaml
+  - booking-service/configmap.yaml
+
+  - business-service/deployment.yaml
+  - business-service/service.yaml
+  - business-service/hpa.yaml
+  - business-service/pdb.yaml
+  - business-service/configmap.yaml
+
+  - user-service/deployment.yaml
+  - user-service/service.yaml
+  - user-service/hpa.yaml
+  - user-service/pdb.yaml
+  - user-service/configmap.yaml
+
+  - notification-service/deployment.yaml
+  - notification-service/service.yaml
+  - notification-service/hpa.yaml
+  - notification-service/pdb.yaml
+  - notification-service/configmap.yaml
+
+  - ai-bot-service/deployment.yaml
+  - ai-bot-service/service.yaml
+  - ai-bot-service/hpa.yaml
+  - ai-bot-service/pdb.yaml
+  - ai-bot-service/configmap.yaml
+
+  - chat-connector-service/deployment.yaml
+  - chat-connector-service/service.yaml
+  - chat-connector-service/hpa.yaml
+  - chat-connector-service/pdb.yaml
+  - chat-connector-service/configmap.yaml
+
+  - analytics-service/deployment.yaml
+  - analytics-service/service.yaml
+  - analytics-service/hpa.yaml
+  - analytics-service/pdb.yaml
+  - analytics-service/configmap.yaml
+
+  # API Gateway (ingress exposed)
+  - gateway-service/deployment.yaml
+  - gateway-service/service.yaml
+  - gateway-service/ingress.yaml
+  - gateway-service/pdb.yaml
+  - gateway-service/configmap.yaml

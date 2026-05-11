@@ -1,0 +1,16 @@
+---
+# =============================================================================
+# Business Service - Pod Disruption Budget
+# =============================================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: business-service-pdb
+  labels:
+    app.kubernetes.io/name: business-service
+    app.kubernetes.io/component: backend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: business-service

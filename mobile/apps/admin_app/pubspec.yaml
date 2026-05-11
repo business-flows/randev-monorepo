@@ -1,0 +1,49 @@
+name: admin_app
+description: Randev Admin App - Platform Management
+version: 1.0.0+1
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.16.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  randev_core:
+    path: ../../packages/randev_core
+  randev_models:
+    path: ../../packages/randev_models
+  randev_ui:
+    path: ../../packages/randev_ui
+  cupertino_icons: ^1.0.6
+  get: ^4.6.6
+  get_storage: ^2.1.1
+  intl: ^0.18.1
+  fl_chart: ^0.66.0
+  shimmer: ^3.0.0
+  data_table_2: ^2.5.10
+  flutter_screenutil: ^5.9.0
+  responsive_builder: ^0.7.0
+  flutter_staggered_grid_view: ^0.7.0
+  flutter_slidable: ^3.0.1
+  pull_to_refresh: ^2.0.0
+  url_launcher: ^6.2.2
+
+dependencies_override:
+  meta: ^1.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  build_runner: ^2.4.8
+  freezed: ^2.4.6
+  json_serializable: ^6.7.1
+  mocktail: ^1.0.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/

@@ -1,0 +1,642 @@
+# =============================================================================
+# Randev Smart Booking Platform - Local Development Stack
+# =============================================================================
+# Usage:
+#   docker compose up -d              Start all services
+#   docker compose up -d <service>    Start specific service
+#   docker compose logs -f <service>  Follow service logs
+#   docker compose down               Stop all services
+#   docker compose down -v            Stop and remove volumes
+# =============================================================================
+
+name: randev-platform
+
+services:
+  # ===========================================================================
+  # Core Infrastructure
+  # ===========================================================================
+
+  postgres-gateway:
+    image: postgres:16-alpine
+    container_name: randev-postgres-gateway
+    hostname: postgres-gateway
+    environment:
+      POSTGRES_DB: gateway_db
+      POSTGRES_USER: ${POSTGRES_USER:-randev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+    volumes:
+      - postgres_gateway_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-randev} -d gateway_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  postgres-booking:
+    image: postgres:16-alpine
+    container_name: randev-postgres-booking
+    hostname: postgres-booking
+    environment:
+      POSTGRES_DB: booking_db
+      POSTGRES_USER: ${POSTGRES_USER:-randev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+    volumes:
+      - postgres_booking_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-randev} -d booking_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  postgres-business:
+    image: postgres:16-alpine
+    container_name: randev-postgres-business
+    hostname: postgres-business
+    environment:
+      POSTGRES_DB: business_db
+      POSTGRES_USER: ${POSTGRES_USER:-randev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+    volumes:
+      - postgres_business_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-randev} -d business_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  postgres-user:
+    image: postgres:16-alpine
+    container_name: randev-postgres-user
+    hostname: postgres-user
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: ${POSTGRES_USER:-randev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+    volumes:
+      - postgres_user_data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-randev} -d user_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  postgres-notification:
+    image: postgres:16-alpine
+    container_name: randev-postgres-notification
+    hostname: postgres-notification
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: ${POSTGRES_USER:-randev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+    volumes:
+      - postgres_notification_data:/var/lib/postgresql/data
+    ports:
+      - "5436:5432"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-randev} -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  postgres-ai-bot:
+    image: postgres:16-alpine
+    container_name: randev-postgres-ai-bot
+    hostname: postgres-ai-bot
+    environment:
+      POSTGRES_DB: ai_bot_db
+      POSTGRES_USER: ${POSTGRES_USER:-randev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+    volumes:
+      - postgres_ai_bot_data:/var/lib/postgresql/data
+    ports:
+      - "5437:5432"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-randev} -d ai_bot_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  postgres-chat-connector:
+    image: postgres:16-alpine
+    container_name: randev-postgres-chat-connector
+    hostname: postgres-chat-connector
+    environment:
+      POSTGRES_DB: chat_connector_db
+      POSTGRES_USER: ${POSTGRES_USER:-randev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+    volumes:
+      - postgres_chat_connector_data:/var/lib/postgresql/data
+    ports:
+      - "5438:5432"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-randev} -d chat_connector_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  postgres-analytics:
+    image: postgres:16-alpine
+    container_name: randev-postgres-analytics
+    hostname: postgres-analytics
+    environment:
+      POSTGRES_DB: analytics_db
+      POSTGRES_USER: ${POSTGRES_USER:-randev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+    volumes:
+      - postgres_analytics_data:/var/lib/postgresql/data
+    ports:
+      - "5439:5432"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-randev} -d analytics_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: randev-zookeeper
+    hostname: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+    ports:
+      - "2181:2181"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo 'ruok' | nc localhost 2181 | grep imok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: randev-kafka
+    hostname: kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 4
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    ports:
+      - "9092:9092"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: randev-redis
+    hostname: redis
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - randev-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: randev-keycloak
+    hostname: keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-user:5432/user_db
+      KC_DB_USERNAME: ${POSTGRES_USER:-randev}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      KC_FEATURES: token-exchange,admin-fine-grained-authz
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak/realms:/opt/keycloak/data/import:ro
+    ports:
+      - "8089:8080"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # ===========================================================================
+  # Application Services
+  # ===========================================================================
+
+  gateway-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: gateway-service
+        VERSION: 0.0.1-SNAPSHOT
+    container_name: randev-gateway
+    hostname: gateway-service
+    environment:
+      SERVER_PORT: 8080
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-gateway:5432/gateway_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-randev}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KEYCLOAK_AUTH_SERVER_URL: http://keycloak:8080
+    ports:
+      - "8080:8080"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-gateway:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: booking-service
+        VERSION: 0.0.1-SNAPSHOT
+    container_name: randev-booking
+    hostname: booking-service
+    environment:
+      SERVER_PORT: 8081
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-booking:5432/booking_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-randev}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KEYCLOAK_AUTH_SERVER_URL: http://keycloak:8080
+    ports:
+      - "8081:8081"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-booking:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  business-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: business-service
+        VERSION: 0.0.1-SNAPSHOT
+    container_name: randev-business
+    hostname: business-service
+    environment:
+      SERVER_PORT: 8082
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-business:5432/business_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-randev}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KEYCLOAK_AUTH_SERVER_URL: http://keycloak:8080
+    ports:
+      - "8082:8082"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-business:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: user-service
+        VERSION: 0.0.1-SNAPSHOT
+    container_name: randev-user
+    hostname: user-service
+    environment:
+      SERVER_PORT: 8083
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-user:5432/user_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-randev}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KEYCLOAK_AUTH_SERVER_URL: http://keycloak:8080
+    ports:
+      - "8083:8083"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: notification-service
+        VERSION: 0.0.1-SNAPSHOT
+    container_name: randev-notification
+    hostname: notification-service
+    environment:
+      SERVER_PORT: 8084
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-notification:5432/notification_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-randev}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - "8084:8084"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-notification:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  ai-bot-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: ai-bot-service
+        VERSION: 0.0.1-SNAPSHOT
+    container_name: randev-ai-bot
+    hostname: ai-bot-service
+    environment:
+      SERVER_PORT: 8085
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-ai-bot:5432/ai_bot_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-randev}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8085:8085"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-ai-bot:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  chat-connector-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: chat-connector-service
+        VERSION: 0.0.1-SNAPSHOT
+    container_name: randev-chat-connector
+    hostname: chat-connector-service
+    environment:
+      SERVER_PORT: 8086
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-chat-connector:5432/chat_connector_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-randev}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
+    ports:
+      - "8086:8086"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-chat-connector:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: analytics-service
+        VERSION: 0.0.1-SNAPSHOT
+    container_name: randev-analytics
+    hostname: analytics-service
+    environment:
+      SERVER_PORT: 8087
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-analytics:5432/analytics_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-randev}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-randev_secret}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - "8087:8087"
+    networks:
+      - randev-network
+    depends_on:
+      postgres-analytics:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # ===========================================================================
+  # Observability Stack
+  # ===========================================================================
+
+  prometheus:
+    image: prom/prometheus:v2.50.0
+    container_name: randev-prometheus
+    hostname: prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ./.infrastructure/base/database/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - randev-network
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: randev-grafana
+    hostname: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - randev-network
+
+# ===========================================================================
+# Networks
+# ===========================================================================
+networks:
+  randev-network:
+    name: randev-network
+    driver: bridge
+
+# ===========================================================================
+# Volumes
+# ===========================================================================
+volumes:
+  postgres_gateway_data:
+  postgres_booking_data:
+  postgres_business_data:
+  postgres_user_data:
+  postgres_notification_data:
+  postgres_ai_bot_data:
+  postgres_chat_connector_data:
+  postgres_analytics_data:
+  kafka_data:
+  zookeeper_data:
+  redis_data:
+  keycloak_data:
+  prometheus_data:
+  grafana_data:

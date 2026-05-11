@@ -1,0 +1,89 @@
+---
+# =============================================================================
+# Randev - Production Environment Overlay
+# =============================================================================
+# Usage:
+#   kustomize build .infrastructure/overlays/production | kubectl apply -f -
+# =============================================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: randev-production
+
+namePrefix: prod-
+
+resources:
+  - ../../base
+
+commonLabels:
+  app.kubernetes.io/part-of: randev
+  app.kubernetes.io/managed-by: kustomize
+  environment: production
+
+commonAnnotations:
+  environment: production
+  randev.io/cost-center: production
+  randev.io/owner: sre-team
+  randev.io/sla: "99.9"
+
+images:
+  - name: gateway-service
+    newName: ghcr.io/randev/gateway-service
+    newTag: v1.0.0
+  - name: booking-service
+    newName: ghcr.io/randev/booking-service
+    newTag: v1.0.0
+  - name: business-service
+    newName: ghcr.io/randev/business-service
+    newTag: v1.0.0
+  - name: user-service
+    newName: ghcr.io/randev/user-service
+    newTag: v1.0.0
+  - name: notification-service
+    newName: ghcr.io/randev/notification-service
+    newTag: v1.0.0
+  - name: ai-bot-service
+    newName: ghcr.io/randev/ai-bot-service
+    newTag: v1.0.0
+  - name: chat-connector-service
+    newName: ghcr.io/randev/chat-connector-service
+    newTag: v1.0.0
+  - name: analytics-service
+    newName: ghcr.io/randev/analytics-service
+    newTag: v1.0.0
+
+replicas:
+  - name: gateway-service
+    count: 3
+  - name: booking-service
+    count: 3
+  - name: business-service
+    count: 3
+  - name: user-service
+    count: 3
+  - name: notification-service
+    count: 3
+  - name: ai-bot-service
+    count: 3
+  - name: chat-connector-service
+    count: 3
+  - name: analytics-service
+    count: 3
+
+patches:
+  # Update HPA for production
+  - path: patch-hpa.yaml
+    target:
+      kind: HorizontalPodAutoscaler
+  # Update resource limits for production
+  - path: patch-resources.yaml
+    target:
+      kind: Deployment
+  # Update ingress host for production
+  - path: patch-ingress.yaml
+    target:
+      kind: Ingress
+  # Update PDB for production
+  - path: patch-pdb.yaml
+    target:
+      kind: PodDisruptionBudget

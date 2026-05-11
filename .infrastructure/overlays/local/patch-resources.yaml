@@ -1,0 +1,17 @@
+# Local environment resource overrides
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: resource-patch
+spec:
+  template:
+    spec:
+      containers:
+        - name: placeholder
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

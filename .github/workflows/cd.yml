@@ -1,0 +1,468 @@
+# =============================================================================
+# Randev Smart Booking Platform - Continuous Deployment (CD)
+# =============================================================================
+# Triggers: Push to main branch (after CI passes)
+# Flow: Build -> Push to GHCR -> Deploy Staging -> E2E Tests -> Deploy Prod
+# =============================================================================
+
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    branches: [main]
+    types:
+      - completed
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deploy environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      services:
+        description: 'Services to deploy (comma-separated, or "all")'
+        required: true
+        default: 'all'
+      image_tag:
+        description: 'Docker image tag to deploy'
+        required: true
+        default: 'latest'
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: randev
+  JAVA_VERSION: '21'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ===========================================================================
+  # Detect Changes
+  # ===========================================================================
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    outputs:
+      changed-services: ${{ steps.filter-changed.outputs.services }}
+      any-service: ${{ steps.filter.outputs.any-service }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check changed files
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            any-service:
+              - 'gateway-service/**'
+              - 'booking-service/**'
+              - 'business-service/**'
+              - 'user-service/**'
+              - 'notification-service/**'
+              - 'ai-bot-service/**'
+              - 'chat-connector-service/**'
+              - 'analytics-service/**'
+              - 'shared/**'
+
+      - name: Determine services to build
+        id: filter-changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.services }}" != "all" ]; then
+            # Use manually specified services
+            IFS=',' read -ra services <<< "${{ github.event.inputs.services }}"
+            json_array=$(printf '%s\n' "${services[@]}" | jq -R . | jq -s . -c)
+          else
+            # Auto-detect changed services
+            services=()
+            if [ "${{ steps.filter.outputs.any-service }}" = "true" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              services=("gateway-service" "booking-service" "business-service" "user-service" "notification-service" "ai-bot-service" "chat-connector-service" "analytics-service")
+            fi
+            json_array=$(printf '%s\n' "${services[@]}" | jq -R . | jq -s . -c)
+          fi
+          echo "services=$json_array" >> $GITHUB_OUTPUT
+          echo "Services to deploy: $json_array"
+
+  # ===========================================================================
+  # Build Docker Images
+  # ===========================================================================
+  build-images:
+    name: Build Images
+    runs-on: ubuntu-latest
+    needs: [changes]
+    if: ${{ needs.changes.outputs.any-service == 'true' || github.event_name == 'workflow_dispatch' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(needs.changes.outputs.changed-services) }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set image tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.image_tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "tag=${{ github.sha }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build image
+        run: |
+          docker buildx build \
+            --build-arg SERVICE_NAME=${{ matrix.service }} \
+            --build-arg VERSION=${{ steps.tag.outputs.tag }} \
+            --platform linux/amd64 \
+            -t ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ steps.tag.outputs.tag }} \
+            -t ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:latest \
+            --load \
+            .
+
+      - name: Save image for scanning
+        run: |
+          docker save ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ steps.tag.outputs.tag }} > ${{ matrix.service }}.tar
+
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.service }}-image
+          path: ${{ matrix.service }}.tar
+          retention-days: 1
+
+  # ===========================================================================
+  # Push Images to Container Registry
+  # ===========================================================================
+  push-images:
+    name: Push Images
+    runs-on: ubuntu-latest
+    needs: [changes, build-images]
+    environment:
+      name: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.environment || 'staging' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(needs.changes.outputs.changed-services) }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set image tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.image_tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "tag=${{ github.sha }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Download image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.service }}-image
+
+      - name: Load image
+        run: docker load < ${{ matrix.service }}.tar
+
+      - name: Tag and push image
+        run: |
+          docker tag ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ steps.tag.outputs.tag }} \
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ steps.tag.outputs.tag }}
+          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ steps.tag.outputs.tag }}
+          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:latest
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}
+          subject-digest: $(docker inspect --format='{{index .RepoDigests 0}}' ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ steps.tag.outputs.tag }} | cut -d'@' -f2)
+          push-to-registry: true
+
+  # ===========================================================================
+  # Deploy to Staging
+  # ===========================================================================
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: [changes, push-images]
+    if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.environment == 'staging' || github.event.inputs.environment == 'production' }}
+    environment:
+      name: staging
+      url: https://api.staging.randev.io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Kubectl and Kustomize
+        run: |
+          curl -LO "https://dl.k8s/release/$(curl -L -s https://dl.k8s/release/stable.txt)/bin/linux/amd64/kubectl"
+          chmod +x kubectl && sudo mv kubectl /usr/local/bin/
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Configure kubectl
+        run: |
+          echo "${{ secrets.STAGING_KUBECONFIG }}" | base64 -d > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+
+      - name: Set image tag in overlay
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.image_tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "tag=${{ github.sha }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Update image tags
+        run: |
+          cd .infrastructure/overlays/staging
+          for service in $(echo '${{ needs.changes.outputs.changed-services }}' | jq -r '.[]'); do
+            kustomize edit set image ${service}=ghcr.io/randev/${service}:${{ steps.tag.outputs.tag }}
+          done
+          cat kustomization.yaml
+
+      - name: Deploy to staging
+        run: |
+          kustomize build .infrastructure/overlays/staging | kubectl apply -f -
+
+      - name: Wait for rollout
+        run: |
+          for service in $(echo '${{ needs.changes.outputs.changed-services }}' | jq -r '.[]'); do
+            echo "Waiting for rollout: staging-${service}"
+            kubectl rollout status deployment/staging-${service} -n randev-staging --timeout=300s
+          done
+
+      - name: Health check
+        run: |
+          echo "Checking gateway health..."
+          kubectl exec -n randev-staging deployment/staging-gateway-service -- \
+            wget -qO- http://localhost:8080/actuator/health || exit 1
+
+      - name: Verify deployment
+        run: |
+          echo "=== Deployment Status ==="
+          kubectl get pods -n randev-staging
+          echo "=== Service Status ==="
+          kubectl get svc -n randev-staging
+          echo "=== Ingress Status ==="
+          kubectl get ingress -n randev-staging
+
+  # ===========================================================================
+  # End-to-End Tests
+  # ===========================================================================
+  e2e-tests:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    needs: [deploy-staging]
+    environment:
+      name: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Run API E2E Tests
+        run: |
+          ./gradlew :e2e-tests:test \
+            --tests "*E2ETest*" \
+            --tests "*ApiTest*" \
+            --no-daemon \
+            -PbaseUrl=https://api.staging.randev.io \
+            -PtestUser=${{ secrets.E2E_TEST_USER }} \
+            -PtestPassword=${{ secrets.E2E_TEST_PASSWORD }}
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+          E2E_BASE_URL: https://api.staging.randev.io
+
+      - name: Run Smoke Tests
+        run: |
+          ./gradlew :e2e-tests:test \
+            --tests "*SmokeTest*" \
+            --no-daemon \
+            -PbaseUrl=https://api.staging.randev.io
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+      - name: Upload E2E Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: e2e-tests/build/reports/tests/
+          retention-days: 14
+
+  # ===========================================================================
+  # Deploy to Production (Manual Approval Required)
+  # ===========================================================================
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [changes, push-images, e2e-tests]
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production' || github.event_name != 'workflow_dispatch') }}
+    environment:
+      name: production
+      url: https://api.randev.io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Kubectl and Kustomize
+        run: |
+          curl -LO "https://dl.k8s/release/$(curl -L -s https://dl.k8s/release/stable.txt)/bin/linux/amd64/kubectl"
+          chmod +x kubectl && sudo mv kubectl /usr/local/bin/
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Configure kubectl
+        run: |
+          echo "${{ secrets.PRODUCTION_KUBECONFIG }}" | base64 -d > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+
+      - name: Set image tag in overlay
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.image_tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "tag=${{ github.sha }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Update image tags
+        run: |
+          cd .infrastructure/overlays/production
+          for service in $(echo '${{ needs.changes.outputs.changed-services }}' | jq -r '.[]'); do
+            kustomize edit set image ${service}=ghcr.io/randev/${service}:${{ steps.tag.outputs.tag }}
+          done
+          cat kustomization.yaml
+
+      - name: Deploy to production
+        run: |
+          kustomize build .infrastructure/overlays/production | kubectl apply -f -
+
+      - name: Wait for rollout
+        run: |
+          for service in $(echo '${{ needs.changes.outputs.changed-services }}' | jq -r '.[]'); do
+            echo "Waiting for rollout: prod-${service}"
+            kubectl rollout status deployment/prod-${service} -n randev-production --timeout=300s
+          done
+
+      - name: Health check
+        run: |
+          echo "Checking gateway health..."
+          kubectl exec -n randev-production deployment/prod-gateway-service -- \
+            wget -qO- http://localhost:8080/actuator/health || exit 1
+
+      - name: Verify deployment
+        run: |
+          echo "=== Deployment Status ==="
+          kubectl get pods -n randev-production
+          echo "=== Service Status ==="
+          kubectl get svc -n randev-production
+          echo "=== Ingress Status ==="
+          kubectl get ingress -n randev-production
+
+      - name: Notify Slack - Success
+        if: success()
+        uses: slackapi/slack-github-action@v1
+        with:
+          payload: |
+            {
+              "text": "Production deployment successful",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Production Deployment Successful*\nServices: ${{ join(fromJson(needs.changes.outputs.changed-services), ', ') }}\nTag: ${{ steps.tag.outputs.tag }}\nCommit: ${{ github.sha }}\nAuthor: ${{ github.actor }}"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_DEPLOYMENT_WEBHOOK }}
+
+      - name: Notify Slack - Failure
+        if: failure()
+        uses: slackapi/slack-github-action@v1
+        with:
+          payload: |
+            {
+              "text": "Production deployment FAILED",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Production Deployment FAILED*\nServices: ${{ join(fromJson(needs.changes.outputs.changed-services), ', ') }}\nTag: ${{ steps.tag.outputs.tag }}\nCommit: ${{ github.sha }}\nAuthor: ${{ github.actor }}\n<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_DEPLOYMENT_WEBHOOK }}
+
+  # ===========================================================================
+  # CD Summary
+  # ===========================================================================
+  cd-summary:
+    name: CD Summary
+    runs-on: ubuntu-latest
+    needs: [build-images, push-images, deploy-staging, e2e-tests, deploy-production]
+    if: always()
+    steps:
+      - name: Report Status
+        run: |
+          echo "## CD Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Build Images | ${{ needs.build-images.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Push Images | ${{ needs.push-images.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Deploy Staging | ${{ needs.deploy-staging.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| E2E Tests | ${{ needs.e2e-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Deploy Production | ${{ needs.deploy-production.result }} |" >> $GITHUB_STEP_SUMMARY

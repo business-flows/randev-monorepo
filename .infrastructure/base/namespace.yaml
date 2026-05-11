@@ -1,0 +1,13 @@
+---
+# =============================================================================
+# Randev Smart Booking Platform - Namespace
+# =============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: randev
+  labels:
+    app.kubernetes.io/name: randev
+    app.kubernetes.io/component: platform
+    app.kubernetes.io/managed-by: kustomize
+    istio-injection: enabled

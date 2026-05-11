@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" x-data="loginPage()" x-init="init()">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Randev Admin</title>
+  <meta name="description" content="Randev super admin panel sign in">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.x.x"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a', 950: '#172554' },
+            sidebar: { bg: '#0f172a', hover: '#1e293b', active: '#334155' }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="h-screen w-full bg-gray-50 dark:bg-gray-950 flex items-center justify-center p-4">
+
+  <div class="w-full max-w-md">
+    <!-- Logo -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary-600 text-white mb-4 shadow-lg">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Randev Admin</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Super Admin Panel</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-800 p-8">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Sign In</h2>
+
+      <form @submit.prevent="handleLogin" class="space-y-5">
+        <!-- Email -->
+        <div>
+          <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Email Address</label>
+          <input
+            type="email"
+            id="email"
+            x-model="form.email"
+            @blur="validateEmail"
+            class="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition"
+            :class="{ 'border-red-500 focus:ring-red-500 focus:border-red-500': errors.email }"
+            placeholder="admin@randev.com"
+            autocomplete="email"
+            required
+          >
+          <p x-show="errors.email" x-transition class="mt-1 text-xs text-red-500" x-text="errors.email"></p>
+        </div>
+
+        <!-- Password -->
+        <div>
+          <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Password</label>
+          <div class="relative">
+            <input
+              :type="showPassword ? 'text' : 'password'"
+              id="password"
+              x-model="form.password"
+              @blur="validatePassword"
+              class="w-full px-4 py-2.5 pr-10 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition"
+              :class="{ 'border-red-500 focus:ring-red-500 focus:border-red-500': errors.password }"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            >
+            <button type="button" @click="showPassword = !showPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" tabindex="-1">
+              <svg x-show="!showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              <svg x-show="showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.059 10.059 0 013.999-5.325m3.238-1.981A9.959 9.959 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.056 10.056 0 01-1.822 3.182M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+          <p x-show="errors.password" x-transition class="mt-1 text-xs text-red-500" x-text="errors.password"></p>
+        </div>
+
+        <!-- Remember Me + Forgot -->
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" x-model="form.remember" class="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500">
+            <span class="text-sm text-gray-600 dark:text-gray-400">Remember me</span>
+          </label>
+          <a href="#" class="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 font-medium">Forgot password?</a>
+        </div>
+
+        <!-- Error Message -->
+        <div x-show="loginError" x-transition class="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+          <p class="text-sm text-red-700 dark:text-red-400" x-text="loginError"></p>
+        </div>
+
+        <!-- Submit -->
+        <button
+          type="submit"
+          :disabled="isSubmitting || !isFormValid"
+          class="w-full py-2.5 px-4 bg-primary-600 hover:bg-primary-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium rounded-lg transition flex items-center justify-center gap-2"
+        >
+          <svg x-show="isSubmitting" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+          <span x-text="isSubmitting ? 'Signing in...' : 'Sign In'"></span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Footer -->
+    <p class="text-center text-xs text-gray-400 mt-6"> Randev. All rights reserved.</p>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    function loginPage() {
+      return {
+        form: { email: '', password: '', remember: false },
+        errors: { email: '', password: '' },
+        showPassword: false,
+        isSubmitting: false,
+        loginError: '',
+
+        init() {
+          const saved = localStorage.getItem('admin_email');
+          if (saved) { this.form.email = saved; this.form.remember = true; }
+        },
+
+        validateEmail() {
+          const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          this.errors.email = !this.form.email ? 'Email is required' : !re.test(this.form.email) ? 'Please enter a valid email' : '';
+        },
+
+        validatePassword() {
+          this.errors.password = !this.form.password ? 'Password is required' : this.form.password.length < 6 ? 'Password must be at least 6 characters' : '';
+        },
+
+        get isFormValid() {
+          return this.form.email && this.form.password && !this.errors.email && !this.errors.password;
+        },
+
+        async handleLogin() {
+          this.validateEmail(); this.validatePassword();
+          if (!this.isFormValid) return;
+          this.isSubmitting = true; this.loginError = '';
+
+          try {
+            // Demo: simulate API call
+            await new Promise(r => setTimeout(r, 800));
+            if (this.form.remember) localStorage.setItem('admin_email', this.form.email);
+            else localStorage.removeItem('admin_email');
+            localStorage.setItem('admin_auth', JSON.stringify({ email: this.form.email, token: 'demo-jwt-token', name: 'Admin User' }));
+            window.location.href = 'dashboard.html';
+          } catch (e) {
+            this.loginError = 'Invalid email or password. Please try again.';
+          } finally {
+            this.isSubmitting = false;
+          }
+        }
+      };
+    }
+  </script>
+</body>
+</html>

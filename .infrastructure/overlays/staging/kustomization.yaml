@@ -1,0 +1,84 @@
+---
+# =============================================================================
+# Randev - Staging Environment Overlay
+# =============================================================================
+# Usage:
+#   kustomize build .infrastructure/overlays/staging | kubectl apply -f -
+# =============================================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: randev-staging
+
+namePrefix: staging-
+
+resources:
+  - ../../base
+
+commonLabels:
+  app.kubernetes.io/part-of: randev
+  app.kubernetes.io/managed-by: kustomize
+  environment: staging
+
+commonAnnotations:
+  environment: staging
+  randev.io/cost-center: staging
+  randev.io/owner: devops-team
+
+images:
+  - name: gateway-service
+    newName: ghcr.io/randev/gateway-service
+    newTag: staging-latest
+  - name: booking-service
+    newName: ghcr.io/randev/booking-service
+    newTag: staging-latest
+  - name: business-service
+    newName: ghcr.io/randev/business-service
+    newTag: staging-latest
+  - name: user-service
+    newName: ghcr.io/randev/user-service
+    newTag: staging-latest
+  - name: notification-service
+    newName: ghcr.io/randev/notification-service
+    newTag: staging-latest
+  - name: ai-bot-service
+    newName: ghcr.io/randev/ai-bot-service
+    newTag: staging-latest
+  - name: chat-connector-service
+    newName: ghcr.io/randev/chat-connector-service
+    newTag: staging-latest
+  - name: analytics-service
+    newName: ghcr.io/randev/analytics-service
+    newTag: staging-latest
+
+replicas:
+  - name: gateway-service
+    count: 2
+  - name: booking-service
+    count: 2
+  - name: business-service
+    count: 2
+  - name: user-service
+    count: 2
+  - name: notification-service
+    count: 2
+  - name: ai-bot-service
+    count: 2
+  - name: chat-connector-service
+    count: 2
+  - name: analytics-service
+    count: 2
+
+patches:
+  # Update HPA for staging
+  - path: patch-hpa.yaml
+    target:
+      kind: HorizontalPodAutoscaler
+  # Update resource limits for staging
+  - path: patch-resources.yaml
+    target:
+      kind: Deployment
+  # Update ingress host for staging
+  - path: patch-ingress.yaml
+    target:
+      kind: Ingress

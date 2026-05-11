@@ -1,0 +1,56 @@
+name: marketplace_app
+description: Randev Marketplace App - Client Discovery & Booking
+version: 1.0.0+1
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.16.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  randev_core:
+    path: ../../packages/randev_core
+  randev_models:
+    path: ../../packages/randev_models
+  randev_ui:
+    path: ../../packages/randev_ui
+  cupertino_icons: ^1.0.6
+  get: ^4.6.6
+  get_storage: ^2.1.1
+  intl: ^0.18.1
+  google_maps_flutter: ^2.5.0
+  geolocator: ^10.1.0
+  geocoding: ^2.1.1
+  carousel_slider: ^4.2.1
+  flutter_rating_bar: ^4.0.1
+  cached_network_image: ^3.3.1
+  fl_chart: ^0.66.0
+  shimmer: ^3.0.0
+  url_launcher: ^6.2.2
+  share_plus: ^7.2.1
+  pull_to_refresh: ^2.0.0
+  flutter_slidable: ^3.0.1
+  badges: ^3.1.2
+  photo_view: ^0.14.0
+  expandable: ^5.0.1
+
+dependencies_override:
+  meta: ^1.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  build_runner: ^2.4.8
+  freezed: ^2.4.6
+  json_serializable: ^6.7.1
+  mocktail: ^1.0.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
